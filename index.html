@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache"><script>window.APP_V="20261209c";(function(){let busy=0;async function c(){if(busy)return;busy=1;try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==window.APP_V){const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.toString())}}catch(e){}busy=0}setInterval(c,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)c()});window.addEventListener('pageshow',c);c()})()</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0b0f">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache"><script>window.APP_V="20261209d";(function(){let busy=0;async function c(){if(busy)return;busy=1;try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==window.APP_V){const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.toString())}}catch(e){}busy=0}setInterval(c,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)c()});window.addEventListener('pageshow',c);c()})()</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0b0f">
 <title>مطعم مهند · Menu</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -60,7 +60,7 @@ h2{font-size:15px;color:#cfd6dd;font-weight:500;padding:0 20px;margin:22px 0 10p
 <div class=toast id=toast></div>
 <div class=sheet id=sheet><div class=sh id=sh style="position:relative"></div></div>
 <div class=sheet id=csheet><div class=sh id=csh style="position:relative"></div></div>
-<script src="config.js?v=20261209c"></script><script src="db.js?v=20261209c"></script>
+<script src="config.js?v=20261209d"></script><script src="db.js?v=20261209d"></script>
 <script>
 let D,L=localStorage.lang||'ar',C='all',Q='',CART={};
 try{CART=JSON.parse(localStorage.cart||'{}')}catch(e){}
@@ -123,14 +123,14 @@ function renderCart(){
  h+=`<button class=wbtn ${ids.length?'':'disabled'} onclick="sendOrder()">✔ ${T[L].send}</button></div>`;
  $('csh').innerHTML=h;
 }
-const ST={ar:{new:'✅ تم استلام طلبك',preparing:'👨‍🍳 طلبك قيد التحضير',ready:'🍽 طلبك جاهز',done:'تم التسليم، بالهنا والشفا',close:'إغلاق',ord:'رقم الطلب'},en:{new:'✅ Order received',preparing:'👨‍🍳 Being prepared',ready:'🍽 Ready',done:'Delivered, enjoy!',close:'Close',ord:'Order'}};
-let MY=[];try{MY=JSON.parse(localStorage.myOrders||'[]').filter(o=>o.status!='done'&&Date.now()-o.t<6*3600e3)}catch(e){MY=[]}
+const ST={ar:{new:'✅ تم استلام طلبك',preparing:'👨‍🍳 طلبك قيد التحضير',ready:'🍽 طلبك جاهز',done:'تم التسليم، بالهنا والشفا',cancelled:'❌ تم إلغاء الطلب',close:'إغلاق',ord:'رقم الطلب'},en:{new:'✅ Order received',preparing:'👨‍🍳 Being prepared',ready:'🍽 Ready',done:'Delivered, enjoy!',cancelled:'❌ Order cancelled',close:'Close',ord:'Order'}};
+let MY=[];try{MY=JSON.parse(localStorage.myOrders||'[]').filter(o=>o.status!='done'&&o.status!='cancelled'&&Date.now()-o.t<6*3600e3)}catch(e){MY=[]}
 let SHEET='';const STEPS=['new','preparing','ready','done'];
 function saveMY(){localStorage.myOrders=JSON.stringify(MY.slice(0,6))}
 function renderChip(){let c=$('ochip');if(!c){c=document.createElement('button');c.id='ochip';c.style.cssText='position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:45;border:1px solid color-mix(in srgb,var(--teal) 60%,transparent);background:#0e1014ee;color:var(--teal);font:inherit;font-size:13px;font-weight:700;padding:8px 16px;border-radius:20px;cursor:pointer;display:none';c.onclick=()=>{SHEET='track';renderTrack();$('csheet').classList.add('on')};document.body.appendChild(c)}
- const a=MY.filter(o=>o.status!='done');c.style.display=a.length?'block':'none';if(a.length)c.textContent=(L=='ar'?'🧾 طلباتي · ':'🧾 My orders · ')+a.length+' · '+(ST[L][a[0].status]||'')}
+ const a=MY.filter(o=>o.status!='done'&&o.status!='cancelled');c.style.display=a.length?'block':'none';if(a.length)c.textContent=(L=='ar'?'🧾 طلباتي · ':'🧾 My orders · ')+a.length+' · '+(ST[L][a[0].status]||'')}
 function renderTrack(){const ar=L=='ar';$('csh').innerHTML=`<button class=close onclick="closeC()">✕</button><div class=in><h3>${ar?'طلباتي':'My orders'}</h3>`+MY.map((o,n)=>`<div style="margin-top:16px;padding-top:14px;${n?'border-top:1px solid #ffffff1f':''}"><b style="font-size:16px">${ST[L][o.status]||ST[L].new}</b><div class=stp>${STEPS.map((k,i)=>`<i class="${i<=STEPS.indexOf(o.status)?'on':''}"></i>`).join('')}</div><div class=tblrow>🍽 ${T[L].fromtbl} ${o.table||'-'} · ${cur()} ${o.total}</div>`+o.items.map(i=>`<div class=crow><div class=ci><b>${ar?i.name_ar:i.name_en}</b></div><span>× ${i.qty}</span></div>`).join('')+`</div>`).join('')+`</div>`}
-function watchMine(o){const stop=DB.watchOrder(o.id,r=>{const m=MY.find(x=>x.id==o.id);if(!m||!r||r.status==m.status)return;m.status=r.status;if(r.status=='done'&&stop)stop();saveMY();renderChip();
+function watchMine(o){const stop=DB.watchOrder(o.id,r=>{const m=MY.find(x=>x.id==o.id);if(!m||!r||r.status==m.status)return;m.status=r.status;if((r.status=='done'||r.status=='cancelled')&&stop)stop();saveMY();renderChip();
   if(SHEET=='track'&&$('csheet').classList.contains('on'))renderTrack();
   else if(!$('csheet').classList.contains('on')){SHEET='track';renderTrack();$('csheet').classList.add('on')}
   else toast(ST[L][r.status])})}
