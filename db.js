@@ -15,6 +15,7 @@ if(!cfg){
  DB.watchOrder=(id,cb)=>{const f=()=>cb(get('orders',[]).find(o=>o.id==id)||null);ls.push(f);f()};
  DB.addOrder=async o=>{const l=get('orders',[]);o.id='L'+Date.now();l.push(o);put('orders',l);return o.id};
  DB.setStatus=async(id,s)=>{const l=get('orders',[]);const o=l.find(x=>x.id==id);if(o){o.status=s;put('orders',l)}};
+ DB.uploadImage=async(blob)=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});
  DB.watchMenu=()=>{};
  DB.saveMenu=async()=>{};
 }else{
@@ -26,6 +27,7 @@ if(!cfg){
  DB.addOrder=async o=>{const c=await P;const {data,error}=await c.from('orders').insert({table_no:o.table,items:o.items,total:o.total,notes:o.notes,status:'new',created_at:o.createdAt}).select('id').single();if(error)throw error;return data.id};
  DB.setStatus=async(id,s)=>{const c=await P;const {error}=await c.from('orders').update({status:s}).eq('id',id);if(error)throw error};
  DB.watchMenu=cb=>{sub('config',async()=>{const c=await P;const {data}=await c.from('config').select('data').eq('key','menu').maybeSingle();cb(data?data.data:null)})};
+ DB.uploadImage=async(blob,key)=>{const c=await P;const path='items/'+key+'-'+Date.now()+'.jpg';const {error}=await c.storage.from('menu-images').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(error)throw error;return cfg.url+'/storage/v1/object/public/menu-images/'+path};
  DB.saveMenu=async m=>{const c=await P;const {error}=await c.from('config').upsert({key:'menu',data:m});if(error)throw error};
 }
 window.DB=DB;
