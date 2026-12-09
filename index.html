@@ -22,19 +22,19 @@ h2{font-size:15px;color:#cfd6dd;font-weight:500;padding:0 20px;margin:22px 0 10p
 .item .inf{flex:1;min-width:0}.item b{font-size:16px;display:block}.item small{color:var(--mu);font-size:12px;display:block;margin:3px 0 7px;line-height:1.6}.p{color:var(--gold);font-weight:800;font-size:17px}
 .out{opacity:.5}.badge{font-size:10px;background:#ff6b6b30;color:#ff9a9a;padding:2px 9px;border-radius:9px;margin-inline-start:6px;font-weight:500}
 .empty{text-align:center;color:var(--mu);padding:40px 20px}
-.sheet{position:fixed;inset:0;background:#000a;z-index:50;display:none;align-items:flex-end;justify-content:center}.sheet.on{display:flex}
-.sh{width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:32px 32px 0 0;background:#0e1014f2;border:1px solid #ffffff22;animation:up .25s ease}@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet{position:fixed;inset:0;height:100vh;height:100dvh;background:#000a;z-index:50;display:none;align-items:flex-end;justify-content:center}.sheet.on{display:flex}
+.sh{width:100%;max-width:560px;max-height:88vh;max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom) + 70px);border-radius:32px 32px 0 0;background:#0e1014f2;border:1px solid #ffffff22;animation:up .25s ease}@keyframes up{from{transform:translateY(40px);opacity:0}}
 .sh .hero{height:340px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 50%,#3c2b1f,#0b0b0e 75%)}
 .sh .in{padding:22px 22px 30px}.sh h3{font-size:24px}.sh .en{color:#9aa6b2;font-size:13px;margin:4px 0 12px}.sh p{font-size:14px;line-height:1.9;color:#cfd6dd}.sh .pp{color:var(--gold);font-size:28px;font-weight:800;margin-top:14px}
 .tag{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:14px;font-size:12px;background:#ffffff10;border:1px solid #ffffff1f}.tag.ok{color:var(--teal)}.tag.no{color:#ff9a9a}
-.close{position:absolute;top:18px;inset-inline-start:18px;width:40px;height:40px;border-radius:14px;border:1px solid #ffffff33;background:#00000066;color:#fff;font-size:18px;cursor:pointer;z-index:3}
+.stp{display:flex;gap:6px;margin:6px 0 14px}.stp i{flex:1;height:6px;border-radius:4px;background:#ffffff1f}.stp i.on{background:var(--teal)}.close{position:absolute;top:18px;inset-inline-start:18px;width:40px;height:40px;border-radius:14px;border:1px solid #ffffff33;background:#00000066;color:#fff;font-size:18px;cursor:pointer;z-index:3}
 .foot{text-align:center;color:#6c7683;font-size:12px;margin-top:30px}
 .addb{flex:none;width:42px;height:42px;border-radius:15px;border:0;background:linear-gradient(135deg,var(--gold),#c18a3f);color:#2a1a08;font-size:22px;font-weight:800;cursor:pointer;font-family:inherit}
 .addb:disabled{background:#ffffff14;color:#6c7683;cursor:default}
 .qty{flex:none;display:flex;align-items:center;gap:2px;background:#ffffff10;border:1px solid #ffffff1f;border-radius:15px}
 .qty button{width:34px;height:42px;border:0;background:none;color:var(--gold);font-size:20px;font-weight:800;cursor:pointer;font-family:inherit}
 .qty span{min-width:22px;text-align:center;font-weight:800;font-size:15px}
-.cbar{position:fixed;bottom:16px;left:16px;right:16px;max-width:528px;margin:auto;z-index:40;display:none;border:0;padding:15px 20px;border-radius:20px;background:linear-gradient(135deg,var(--teal),#1f8f7a);color:#04211b;font-family:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 12px 32px color-mix(in srgb,var(--teal) 27%,transparent);align-items:center;justify-content:space-between}
+.cbar{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:16px;right:16px;max-width:528px;margin:auto;z-index:40;display:none;border:0;padding:15px 20px;border-radius:20px;background:linear-gradient(135deg,var(--teal),#1f8f7a);color:#04211b;font-family:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 12px 32px color-mix(in srgb,var(--teal) 27%,transparent);align-items:center;justify-content:space-between}
 .cbar.on{display:flex}.cbar .n{background:#04211b;color:var(--teal);border-radius:12px;padding:2px 11px;font-size:14px}
 .crow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff12}
 .crow:last-of-type{border-bottom:0}.crow .ci{flex:1;min-width:0}.crow b{font-size:15px;display:block}.crow small{color:var(--mu);font-size:12px}.crow .lp{color:var(--gold);font-weight:800;white-space:nowrap}
@@ -124,9 +124,9 @@ function renderCart(){
  $('csh').innerHTML=h;
 }
 const ST={ar:{new:'✅ تم استلام طلبك',preparing:'👨‍🍳 طلبك قيد التحضير',ready:'🍽 طلبك جاهز',done:'تم التسليم، بالهنا والشفا',close:'إغلاق',ord:'رقم الطلب'},en:{new:'✅ Order received',preparing:'👨‍🍳 Being prepared',ready:'🍽 Ready',done:'Delivered, enjoy!',close:'Close',ord:'Order'}};
-function trackOrder(oid){
- DB.watchOrder(oid,o=>{if(!o||oid!=localStorage.lastOrder)return;if(o.status=='done'&&!$('csheet').classList.contains('on'))return;
-  $('csh').innerHTML=`<button class=close onclick="closeC()">✕</button><div class=in><h3>${ST[L][o.status]||ST[L].new}</h3><div class=tblrow>🍽 ${T[L].fromtbl} ${o.table||'-'} · ${cur()} ${o.total}</div>`+
+function trackOrder(oid,silent){let first=true;
+ DB.watchOrder(oid,o=>{if(!o||oid!=localStorage.lastOrder)return;const sk=silent&&first;first=false;if(sk)return;if(o.status=='done'&&!$('csheet').classList.contains('on'))return;
+  $('csh').innerHTML=`<button class=close onclick="closeC()">✕</button><div class=in><h3>${ST[L][o.status]||ST[L].new}</h3><div class=stp>${['new','preparing','ready','done'].map((k,n)=>`<i class="${n<=['new','preparing','ready','done'].indexOf(o.status)?'on':''}"></i>`).join('')}</div><div class=tblrow>🍽 ${T[L].fromtbl} ${o.table||'-'} · ${cur()} ${o.total}</div>`+
   o.items.map(i=>`<div class=crow><div class=ci><b>${L=='ar'?i.name_ar:i.name_en}</b></div><span>× ${i.qty}</span></div>`).join('')+`</div>`;
   $('csheet').classList.add('on')})}
 async function sendOrder(){
@@ -143,5 +143,5 @@ async function sendOrder(){
 }
 $('q').oninput=e=>{Q=e.target.value;render()};
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';localStorage.lang=L;render()};
-fetch('menu.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;try{const o=JSON.parse(localStorage.menuOverride||'null');if(o&&o.demo)D=o.data}catch(e){}render();DB.watchMenu(m=>{if(m){D=m;render()}});if(localStorage.lastOrder&&DB.mode=='live')trackOrder(localStorage.lastOrder)});
+fetch('menu.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;try{const o=JSON.parse(localStorage.menuOverride||'null');if(o&&o.demo)D=o.data}catch(e){}render();DB.watchMenu(m=>{if(m){D=m;render()}});if(localStorage.lastOrder&&DB.mode=='live')trackOrder(localStorage.lastOrder,true)});
 </script></body></html>
