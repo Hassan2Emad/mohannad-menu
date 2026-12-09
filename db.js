@@ -11,7 +11,7 @@ if(bc)bc.onmessage=fire;
 addEventListener('storage',e=>{if(e.key&&e.key.indexOf(K)==0)fire()});
 const put=(k,v)=>{localStorage.setItem(K+k,JSON.stringify(v));if(bc)bc.postMessage(k);fire()};
 if(!cfg){
- DB.signIn=async()=>{};DB.signOut=async()=>{};DB.updatePassword=async()=>{};DB.history=async()=>[];DB.role=async()=>'owner';
+ DB.signIn=async()=>{};DB.signOut=async()=>{};DB.updatePassword=async()=>{};DB.history=async()=>[];DB.staffList=async()=>JSON.parse(localStorage.mm_staff||'[]');DB.staffSave=async r=>{const l=JSON.parse(localStorage.mm_staff||'[]');if(r.id){Object.assign(l.find(x=>x.id==r.id),r)}else{r.id='s'+Date.now();l.push(r)}localStorage.mm_staff=JSON.stringify(l)};DB.staffDelete=async id=>{localStorage.mm_staff=JSON.stringify(JSON.parse(localStorage.mm_staff||'[]').filter(x=>x.id!=id))};DB.role=async()=>'owner';
  DB.watchOrders=cb=>{const f=()=>cb(get('orders',[]));ls.push(f);f()};
  DB.watchOrder=(id,cb)=>{const f=()=>cb(get('orders',[]).find(o=>o.id==id)||null);ls.push(f);f()};
  DB.addOrder=async o=>{const l=get('orders',[]);o.id='L'+Date.now();l.push(o);put('orders',l);return o.id};
@@ -27,6 +27,9 @@ if(!cfg){
  DB.signOut=async()=>{const c=await P;await c.auth.signOut()};
  DB.updatePassword=async pw=>{const c=await P;const {error}=await c.auth.updateUser({password:pw});if(error)throw error};
  DB.history=async()=>{const c=await P;const {data}=await c.from('daily_history').select('*').order('day',{ascending:false}).limit(90);return data||[]};
+ DB.staffList=async()=>{const c=await P;const {data,error}=await c.from('staff').select('*').order('created_at');if(error)throw error;return data||[]};
+ DB.staffSave=async r=>{const c=await P;const {error}=r.id?await c.from('staff').update(r).eq('id',r.id):await c.from('staff').insert(r);if(error)throw error};
+ DB.staffDelete=async id=>{const c=await P;const {error}=await c.from('staff').delete().eq('id',id);if(error)throw error};
  DB.role=async()=>{const c=await P;const {data:{session}}=await c.auth.getSession();if(!session)return null;const {data}=await c.from('profiles').select('role').eq('user_id',session.user.id).maybeSingle();return data?data.role:null};
  DB.watchOrders=cb=>{sub('orders',async()=>{const c=await P;const {data}=await c.from('orders').select('*').order('created_at');if(data)cb(data.map(map))})};
  DB.watchOrder=(id,cb)=>{let last='';const f=async()=>{const c=await P;const {data}=await c.rpc('order_status',{p_id:id});if(!data||data===last)return;last=data;const snap=get('lastOrderData',{});cb({id,status:data,table:snap.table,total:snap.total,items:snap.items||[]})};f();const iv=setInterval(()=>{f()},4000);return()=>clearInterval(iv)};
