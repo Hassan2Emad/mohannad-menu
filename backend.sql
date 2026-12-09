@@ -56,3 +56,51 @@ create policy img_owner_upd on storage.objects for update to authenticated using
 create policy img_owner_del on storage.objects for delete to authenticated using (bucket_id='menu-images' and public.my_role()='owner');
 revoke all on public.orders, public.config, public.profiles from anon;
 grant select on public.config to anon;
+
+-- daily history (pg_cron close_days)
+alter table public.orders drop constraint if exists orders_status_check;
+create or replace function public.orders_guard() returns trigger language plpgsql as $$ begin
+ if auth.role()='authenticated' then
+  if new.status not in ('new','preparing','ready','done','cancelled') then raise exception 'bad status'; end if;
+  if (new.id,new.table_no,new.items,new.total,new.notes,new.created_at) is distinct from (old.id,old.table_no,old.items,old.total,old.notes,old.created_at) then raise exception 'only status can change'; end if;
+ end if; return new; end $$;
+create table if not exists public.daily_history(day date primary key, orders int not null, sales numeric not null, cancelled int not null default 0, closed_at timestamptz not null default now());
+alter table public.daily_history enable row level security;
+revoke all on public.daily_history from anon;
+drop policy if exists hist_owner_read on public.daily_history;
+create policy hist_owner_read on public.daily_history for select to authenticated using (public.my_role()='owner');
+create or replace function public.close_days(p_back int default 3) returns void language sql security definer set search_path=public as $$
+ insert into daily_history(day,orders,sales,cancelled)
+ select d, count(*) filter (where status<>'cancelled'), coalesce(sum(total) filter (where status<>'cancelled'),0), count(*) filter (where status='cancelled')
+ from (select (to_timestamp(created_at/1000.0) at time zone 'Asia/Gaza')::date d, status, total from orders) x
+ where d < (now() at time zone 'Asia/Gaza')::date and d >= (now() at time zone 'Asia/Gaza')::date - p_back
+ group by d
+ on conflict (day) do update set orders=excluded.orders, sales=excluded.sales, cancelled=excluded.cancelled, closed_at=now();
+$$;
+revoke all on function public.close_days(int) from public, anon, authenticated;
+create extension if not exists pg_cron;
+select cron.unschedule('close-days') where exists (select 1 from cron.job where jobname='close-days');
+select cron.schedule('close-days','*/10 * * * *','select public.close_days()');
+insert into public.orders(table_no,items,total,notes,status,created_at) values
+('1','[]',100,'zz-test','done',((extract(epoch from (timestamp '2026-12-07 13:00' at time zone 'Asia/Gaza')))*1000)::bigint),
+('2','[]',150,'zz-test','done',((extract(epoch from (timestamp '2026-12-07 23:50' at time zone 'Asia/Gaza')))*1000)::bigint),
+('3','[]',999,'zz-test','cancelled',((extract(epoch from (timestamp '2026-12-07 15:00' at time zone 'Asia/Gaza')))*1000)::bigint),
+('4','[]',80,'zz-test','done',((extract(epoch from (timestamp '2026-12-08 00:05' at time zone 'Asia/Gaza')))*1000)::bigint);
+select public.close_days(3650);
+select day,orders,sales,cancelled from public.daily_history order by day;
+
+-- staff
+create table if not exists public.staff(id uuid primary key default gen_random_uuid(), name text not null check (length(name) between 1 and 80), phone text not null default '' check (length(phone)<=30), role text not null check (length(role) between 1 and 60), pay numeric not null check (pay>=0), period text not null default 'monthly' check (period in ('monthly','weekly')), note text not null default '' check (length(note)<=200), active boolean not null default true, created_at timestamptz not null default now());
+alter table public.staff enable row level security;
+revoke all on public.staff from anon;
+drop policy if exists staff_owner_all on public.staff;
+create policy staff_owner_all on public.staff for all to authenticated using (public.my_role()='owner') with check (public.my_role()='owner');
+select 'ok' r;
+
+-- expenses
+create table if not exists public.expenses(id uuid primary key default gen_random_uuid(), day date not null, category text not null check (category in ('ingredients','rent','utilities','salaries','maintenance','other')), amount numeric not null check (amount>=0), note text not null default '' check (length(note)<=200), created_at timestamptz not null default now());
+alter table public.expenses enable row level security;
+revoke all on public.expenses from anon;
+drop policy if exists exp_owner_all on public.expenses;
+create policy exp_owner_all on public.expenses for all to authenticated using (public.my_role()='owner') with check (public.my_role()='owner');
+select 'ok' r;
