@@ -40,7 +40,7 @@ h2{font-size:15px;color:#cfd6dd;font-weight:500;padding:0 20px;margin:22px 0 10p
 .crow:last-of-type{border-bottom:0}.crow .ci{flex:1;min-width:0}.crow b{font-size:15px;display:block}.crow small{color:var(--mu);font-size:12px}.crow .lp{color:var(--gold);font-weight:800;white-space:nowrap}
 .crm{background:none;border:0;color:#ff9a9a;font-size:17px;cursor:pointer;flex:none}
 .ctotal{display:flex;justify-content:space-between;align-items:center;margin:16px 0;padding:16px;border-radius:18px;background:#ffffff0d;border:1px solid #ffffff1f}.ctotal b{font-size:15px}.ctotal span{color:var(--gold);font-weight:800;font-size:22px}
-.wbtn{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;padding:16px;border:0;border-radius:18px;background:#25d366;color:#04240f;font-family:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.wbtn{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;padding:16px;border:0;border-radius:18px;background:linear-gradient(135deg,#3bd1b0,#1f8f7a);color:#04211b;font-family:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .wbtn:disabled{background:#ffffff14;color:#6c7683;cursor:default}
 .notein{width:100%;margin:12px 0 0;padding:13px;border-radius:16px;border:1px solid #ffffff2a;background:#ffffff0d;color:#fff;font:inherit;font-size:14px}.notein::placeholder{color:var(--mu)}
 .tblrow{display:flex;align-items:center;gap:10px;margin:14px 0;padding:12px 16px;border-radius:16px;background:#3bd1b01a;border:1px solid #3bd1b044;color:var(--teal);font-weight:700;font-size:14px}
@@ -64,8 +64,8 @@ h2{font-size:15px;color:#cfd6dd;font-weight:500;padding:0 20px;margin:22px 0 10p
 <script>
 let D,L=localStorage.lang||'ar',C='all',Q='',CART={};
 try{CART=JSON.parse(localStorage.cart||'{}')}catch(e){}
-const T={ar:{s:'ابحث عن صنف…',all:'الكل',chef:'★ اختيار الشيف',pick:'الأكثر طلباً',av:'متوفر ✓',na:'غير متوفر',none:'لا نتائج',tbl:'طاولة',cart:'السلة',total:'المجموع',send:'إرسال الطلب واتساب',notes:'ملاحظات للمطبخ (اختياري)…',empty:'السلة فاضية، ضيف أصناف من المنيو',added:'انضاف للسلة ✓',add:'أضف للسلة',ordern:'طلب جديد',fromtbl:'الطاولة',notbl:'بدون رقم طاولة',items:'صنف'},
-en:{s:'Search the menu…',all:'All',chef:'★ Chef\'s pick',pick:'Popular',av:'Available ✓',na:'Unavailable',none:'No results',tbl:'Table',cart:'Cart',total:'Total',send:'Send order on WhatsApp',notes:'Notes for the kitchen (optional)…',empty:'Cart is empty, add dishes from the menu',added:'Added to cart ✓',add:'Add to cart',ordern:'New order',fromtbl:'Table',notbl:'No table number',items:'items'}};
+const T={ar:{s:'ابحث عن صنف…',all:'الكل',chef:'★ اختيار الشيف',pick:'الأكثر طلباً',av:'متوفر ✓',na:'غير متوفر',none:'لا نتائج',tbl:'طاولة',cart:'السلة',total:'المجموع',send:'إرسال الطلب',fail:'تعذر إرسال الطلب، جرب مرة ثانية',notes:'ملاحظات للمطبخ (اختياري)…',empty:'السلة فاضية، ضيف أصناف من المنيو',added:'انضاف للسلة ✓',add:'أضف للسلة',ordern:'طلب جديد',fromtbl:'الطاولة',notbl:'بدون رقم طاولة',items:'صنف'},
+en:{s:'Search the menu…',all:'All',chef:'★ Chef\'s pick',pick:'Popular',av:'Available ✓',na:'Unavailable',none:'No results',tbl:'Table',cart:'Cart',total:'Total',send:'Send order',fail:'Could not send the order, try again',notes:'Notes for the kitchen (optional)…',empty:'Cart is empty, add dishes from the menu',added:'Added to cart ✓',add:'Add to cart',ordern:'New order',fromtbl:'Table',notbl:'No table number',items:'items'}};
 const tn=new URLSearchParams(location.search).get('t');
 const $=id=>document.getElementById(id);
 function art(it,s){return it.img||true?`<img src="img/${it.id}.jpg" width=${s} height=${s} loading=lazy style="object-fit:cover;border-radius:${s>150?'50%':'18px'};display:block" onerror="this.style.display='none'">`:''}
@@ -120,16 +120,14 @@ function renderCart(){
    h+=`<div class=crow><div class=ci><b>${nm(i)}</b><small>${cur()} ${i.price}</small></div><div class=qty><button onclick="setQty('${id}',${q-1})">−</button><span>${q}</span><button onclick="setQty('${id}',${q+1})">+</button></div><span class=lp>${cur()} ${i.price*q}</span><button class=crm onclick="setQty('${id}',0)">🗑</button></div>`});
   h+=`<input class=notein id=onotes placeholder="${T[L].notes}"><div class=ctotal><b>${T[L].total}</b><span>${cur()} ${cartTotal()}</span></div>`;
  }
- h+=`<button class=wbtn ${ids.length?'':'disabled'} onclick="sendOrder()"><svg width=22 height=22 viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.6.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4 0-.5.2-.7l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.9 1-.9 2.4-.2 3.6a11.6 11.6 0 0 0 4.5 4.2c1.7.8 2.4.9 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2z"/></svg> ${T[L].send}</button></div>`;
+ h+=`<button class=wbtn ${ids.length?'':'disabled'} onclick="sendOrder()">✔ ${T[L].send}</button></div>`;
  $('csh').innerHTML=h;
 }
-const ST={ar:{new:'✅ تم استلام طلبك',preparing:'👨‍🍳 طلبك قيد التحضير',ready:'🍽 طلبك جاهز',done:'تم التسليم، بالهنا والشفا',wa:'أرسل نسخة واتساب أيضاً',close:'إغلاق',ord:'رقم الطلب'},en:{new:'✅ Order received',preparing:'👨‍🍳 Being prepared',ready:'🍽 Ready',done:'Delivered, enjoy!',wa:'Also send on WhatsApp',close:'Close',ord:'Order'}};
-let WAURL='';
+const ST={ar:{new:'✅ تم استلام طلبك',preparing:'👨‍🍳 طلبك قيد التحضير',ready:'🍽 طلبك جاهز',done:'تم التسليم، بالهنا والشفا',close:'إغلاق',ord:'رقم الطلب'},en:{new:'✅ Order received',preparing:'👨‍🍳 Being prepared',ready:'🍽 Ready',done:'Delivered, enjoy!',close:'Close',ord:'Order'}};
 function trackOrder(oid){
  DB.watchOrder(oid,o=>{if(!o||oid!=localStorage.lastOrder)return;if(o.status=='done'&&!$('csheet').classList.contains('on'))return;
   $('csh').innerHTML=`<button class=close onclick="closeC()">✕</button><div class=in><h3>${ST[L][o.status]||ST[L].new}</h3><div class=tblrow>🍽 ${T[L].fromtbl} ${o.table||'-'} · ${cur()} ${o.total}</div>`+
-  o.items.map(i=>`<div class=crow><div class=ci><b>${L=='ar'?i.name_ar:i.name_en}</b></div><span>× ${i.qty}</span></div>`).join('')+
-  `<button class=wbtn style="margin-top:16px" onclick="window.open(WAURL,'_blank')">${ST[L].wa}</button></div>`;
+  o.items.map(i=>`<div class=crow><div class=ci><b>${L=='ar'?i.name_ar:i.name_en}</b></div><span>× ${i.qty}</span></div>`).join('')+`</div>`;
   $('csheet').classList.add('on')})}
 async function sendOrder(){
  const ids=Object.keys(CART).filter(id=>CART[id]>0);if(!ids.length)return;
@@ -138,14 +136,12 @@ async function sendOrder(){
  ids.forEach(id=>{const i=D.items.find(x=>x.id==id);if(i){lines.push(`${CART[id]} × ${nm(i)} — ${cur()} ${i.price*CART[id]}`);items.push({id,name_ar:i.name_ar,name_en:i.name_en,qty:CART[id],price:i.price})}});
  lines.push('',`${T[L].total}: ${cur()} ${cartTotal()}`);
  const nt=(($('onotes')||{}).value||'').trim();if(nt)lines.push(`${T[L].notes.split(' (')[0]}: ${nt}`);
- const num=(r.whatsapp||'').replace(/[^0-9]/g,'');
- WAURL='https://wa.me/'+num+'?text='+encodeURIComponent(lines.join('\n'));
  let oid=null;
  try{oid=await DB.addOrder({table:tn||'',items,total:cartTotal(),notes:nt,status:'new',createdAt:Date.now()})}catch(e){}
- if(DB.mode=='firebase'&&oid){CART={};saveCart();renderBar();render();localStorage.lastOrder=oid;trackOrder(oid)}
- else open(WAURL,'_blank');
+ if(oid){CART={};saveCart();renderBar();render();localStorage.lastOrder=oid;trackOrder(oid)}
+ else toast(T[L].fail);
 }
 $('q').oninput=e=>{Q=e.target.value;render()};
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';localStorage.lang=L;render()};
-fetch('menu.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;try{const o=JSON.parse(localStorage.menuOverride||'null');if(o&&o.demo)D=o.data}catch(e){}render();DB.watchMenu(m=>{if(m){D=m;render()}});if(localStorage.lastOrder&&DB.mode=='firebase')trackOrder(localStorage.lastOrder)});
+fetch('menu.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;try{const o=JSON.parse(localStorage.menuOverride||'null');if(o&&o.demo)D=o.data}catch(e){}render();DB.watchMenu(m=>{if(m){D=m;render()}});if(localStorage.lastOrder&&DB.mode=='live')trackOrder(localStorage.lastOrder)});
 </script></body></html>

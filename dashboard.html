@@ -22,7 +22,7 @@ let OR=[];function stat(td){return `<div class=glass><b>${td.length}</b><span>ط
 let D,authed=sessionStorage.auth=='1';
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const $=(h)=>document.getElementById('app').innerHTML=h;
-async function load(){const r=await fetch('menu.json?'+Date.now());D=await r.json();let fm=null;if(DB.mode=='firebase')fm=await new Promise(res=>{let d=0;DB.watchMenu(m=>{if(!d){d=1;res(m)}})});if(fm)D=fm;try{const o=JSON.parse(localStorage.menuOverride||'null');if(DB.mode!='firebase'&&o&&o.demo)D=o.data}catch(e){}DB.watchOrders(l=>{OR=l;const t=new Date().setHours(0,0,0,0),td=l.filter(x=>x.createdAt>=t);if(authed){const e=document.getElementById('st');if(e)e.innerHTML=stat(td)}});view()}
+async function load(){const r=await fetch('menu.json?'+Date.now());D=await r.json();let fm=null;if(DB.mode=='live')fm=await new Promise(res=>{let d=0;DB.watchMenu(m=>{if(!d){d=1;res(m)}})});if(fm)D=fm;try{const o=JSON.parse(localStorage.menuOverride||'null');if(DB.mode!='live'&&o&&o.demo)D=o.data}catch(e){}DB.watchOrders(l=>{OR=l;const t=new Date().setHours(0,0,0,0),td=l.filter(x=>x.createdAt>=t);if(authed){const e=document.getElementById('st');if(e)e.innerHTML=stat(td)}});view()}
 function login(){$(`<div class="login glass"><div style="font-size:40px">🔒</div><h1>لوحة التحكم</h1><div class=sub>مطعم مهند</div><input id=pw type=password placeholder="كلمة السر"><button class=btn onclick=go()>دخول</button><p class=note id=er></p></div>`)}
 async function go(){const h=await sha(document.getElementById('pw').value);if(h==await sha('mohannad123')){sessionStorage.auth='1';authed=true;load()}else document.getElementById('er').textContent='كلمة السر غلط'}
 function view(){if(!authed)return login();
@@ -33,7 +33,7 @@ function view(){if(!authed)return login();
  D.categories.forEach(c=>{h+=`<h2>${c.ar}</h2>`;D.items.filter(i=>i.category==c.id).forEach(i=>{h+=`<div class="row glass"><div class=n><b>${i.name_ar}</b><small>${i.name_en}</small></div><input type=number value=${i.price} onchange="pr('${i.id}',this.value)"><div class="sw ${i.available?'':'off'}" onclick="tg('${i.id}')"></div><button class=del onclick="rm('${i.id}')">🗑</button></div>`})});
  h+=`<p class=note>هاد الوضع التجريبي بيحفظ التعديلات على هالجهاز بس عشان تجرب. للنشر الفعلي لكل الزبائن: اضغط "تحميل menu.json" واستبدل الملف على Netlify، أو استخدم /admin (محرر Decap) اللي بيعدل مباشرة.</p>
  <div class=bar><button class="btn g" onclick=reset()>تفريغ التعديلات</button><button class=btn onclick=dl()>تحميل menu.json</button></div>`;$(h)}
-function save(){if(DB.mode=='firebase')DB.saveMenu(D);else localStorage.menuOverride=JSON.stringify({demo:1,data:D});view()}
+function save(){if(DB.mode=='live')DB.saveMenu(D);else localStorage.menuOverride=JSON.stringify({demo:1,data:D});view()}
 function pr(id,v){D.items.find(i=>i.id==id).price=+v;save()}
 function tg(id){const i=D.items.find(x=>x.id==id);i.available=!i.available;save()}
 function rm(id){if(confirm('حذف الصنف؟')){D.items=D.items.filter(i=>i.id!=id);save()}}

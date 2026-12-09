@@ -37,5 +37,5 @@ function draw(){
  $('grid').innerHTML=l.length?l.map(o=>`<div class="card glass ${o.status}"><div class=hd><span class=tb>طاولة ${o.table||'-'}</span><span class=tm>${tm(o.createdAt)}</span></div>${o.items.map(i=>`<div class=ln><span>${i.name_ar}</span><b>× ${i.qty}</b></div>`).join('')}${o.notes?`<div class=nt>📝 ${o.notes}</div>`:''}<div class=tot>المجموع ₪ ${o.total}</div>${NEXT[o.status]?`<div class=act><button class="${o.status=='preparing'?'g':''}" onclick="DB.setStatus('${o.id}','${NEXT[o.status][0]}')">${NEXT[o.status][1]}</button></div>`:''}</div>`).join(''):`<div class=empty>ما في طلبات هون هلا</div>`;
 }
 DB.watchOrders(l=>{O=l;const n=l.filter(o=>o.status=='new').length;if(seen!==null&&n>seen)beep();seen=n;draw()});
-$('mode').textContent=DB.mode=='firebase'?'متصل بقاعدة البيانات: الطلبات من كل الأجهزة بتظهر هون مباشرة':'وضع تجريبي: الطلبات بتظهر فقط على نفس الجهاز لحد ما يتوصل الحساب';
+$('mode').textContent=DB.mode=='live'?'متصل: الطلبات من كل الأجهزة بتظهر هون مباشرة':'وضع تجريبي: الطلبات على نفس الجهاز فقط';
 </script></body></html>

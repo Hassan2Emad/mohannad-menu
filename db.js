@@ -1,7 +1,7 @@
-// Data layer: Firebase Firestore when window.FIREBASE_CONFIG is set, otherwise a local (same-device) demo store.
+// Data layer: Supabase (live, shared) when window.SUPABASE is set, otherwise a local same-device demo store.
 (function(){
-const cfg=window.FIREBASE_CONFIG;
-const DB={mode:cfg?'firebase':'local'};
+const cfg=window.SUPABASE;
+const DB={mode:cfg?'live':'local'};
 const K='mm_';
 const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(K+k));return v==null?d:v}catch(e){return d}};
 const bc=('BroadcastChannel' in window)?new BroadcastChannel('mm'):null;
@@ -18,17 +18,15 @@ if(!cfg){
  DB.watchMenu=()=>{};
  DB.saveMenu=async()=>{};
 }else{
- const P=(async()=>{
-  const A=await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
-  const F=await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
-  return {F,db:F.getFirestore(A.initializeApp(cfg))};
- })();
- DB.watchOrders=cb=>{P.then(({F,db})=>F.onSnapshot(F.collection(db,'orders'),s=>cb(s.docs.map(d=>({id:d.id,...d.data()})))))};
- DB.watchOrder=(id,cb)=>{P.then(({F,db})=>F.onSnapshot(F.doc(db,'orders',id),s=>cb(s.exists()?{id:s.id,...s.data()}:null)))};
- DB.addOrder=async o=>{const {F,db}=await P;return (await F.addDoc(F.collection(db,'orders'),o)).id};
- DB.setStatus=async(id,s)=>{const {F,db}=await P;return F.updateDoc(F.doc(db,'orders',id),{status:s})};
- DB.watchMenu=cb=>{P.then(({F,db})=>F.onSnapshot(F.doc(db,'config','menu'),s=>cb(s.exists()?JSON.parse(s.data().json):null)))};
- DB.saveMenu=async m=>{const {F,db}=await P;return F.setDoc(F.doc(db,'config','menu'),{json:JSON.stringify(m)})};
+ const P=import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(m=>m.createClient(cfg.url,cfg.key));
+ const map=r=>({id:r.id,table:r.table_no,items:r.items,total:Number(r.total),notes:r.notes,status:r.status,createdAt:Number(r.created_at)});
+ const sub=async(tbl,load)=>{const c=await P;load();c.channel('c'+Math.random()).on('postgres_changes',{event:'*',schema:'public',table:tbl},load).subscribe();setInterval(load,20000)};
+ DB.watchOrders=cb=>{sub('orders',async()=>{const c=await P;const {data}=await c.from('orders').select('*').order('created_at');if(data)cb(data.map(map))})};
+ DB.watchOrder=(id,cb)=>{sub('orders',async()=>{const c=await P;const {data}=await c.from('orders').select('*').eq('id',id).maybeSingle();cb(data?map(data):null)})};
+ DB.addOrder=async o=>{const c=await P;const {data,error}=await c.from('orders').insert({table_no:o.table,items:o.items,total:o.total,notes:o.notes,status:'new',created_at:o.createdAt}).select('id').single();if(error)throw error;return data.id};
+ DB.setStatus=async(id,s)=>{const c=await P;const {error}=await c.from('orders').update({status:s}).eq('id',id);if(error)throw error};
+ DB.watchMenu=cb=>{sub('config',async()=>{const c=await P;const {data}=await c.from('config').select('data').eq('key','menu').maybeSingle();cb(data?data.data:null)})};
+ DB.saveMenu=async m=>{const c=await P;const {error}=await c.from('config').upsert({key:'menu',data:m});if(error)throw error};
 }
 window.DB=DB;
 })();
