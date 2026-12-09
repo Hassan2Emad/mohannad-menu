@@ -60,6 +60,7 @@ h2{font-size:15px;color:#cfd6dd;font-weight:500;padding:0 20px;margin:22px 0 10p
 <div class=toast id=toast></div>
 <div class=sheet id=sheet><div class=sh id=sh style="position:relative"></div></div>
 <div class=sheet id=csheet><div class=sh id=csh style="position:relative"></div></div>
+<script src="config.js"></script><script src="db.js"></script>
 <script>
 let D,L=localStorage.lang||'ar',C='all',Q='',CART={};
 try{CART=JSON.parse(localStorage.cart||'{}')}catch(e){}
@@ -122,16 +123,29 @@ function renderCart(){
  h+=`<button class=wbtn ${ids.length?'':'disabled'} onclick="sendOrder()"><svg width=22 height=22 viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.6.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4 0-.5.2-.7l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.9 1-.9 2.4-.2 3.6a11.6 11.6 0 0 0 4.5 4.2c1.7.8 2.4.9 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2z"/></svg> ${T[L].send}</button></div>`;
  $('csh').innerHTML=h;
 }
-function sendOrder(){
+const ST={ar:{new:'✅ تم استلام طلبك',preparing:'👨‍🍳 طلبك قيد التحضير',ready:'🍽 طلبك جاهز',done:'تم التسليم، بالهنا والشفا',wa:'أرسل نسخة واتساب أيضاً',close:'إغلاق',ord:'رقم الطلب'},en:{new:'✅ Order received',preparing:'👨‍🍳 Being prepared',ready:'🍽 Ready',done:'Delivered, enjoy!',wa:'Also send on WhatsApp',close:'Close',ord:'Order'}};
+let WAURL='';
+function trackOrder(oid){
+ DB.watchOrder(oid,o=>{if(!o||oid!=localStorage.lastOrder)return;if(o.status=='done'&&!$('csheet').classList.contains('on'))return;
+  $('csh').innerHTML=`<button class=close onclick="closeC()">✕</button><div class=in><h3>${ST[L][o.status]||ST[L].new}</h3><div class=tblrow>🍽 ${T[L].fromtbl} ${o.table||'-'} · ${cur()} ${o.total}</div>`+
+  o.items.map(i=>`<div class=crow><div class=ci><b>${L=='ar'?i.name_ar:i.name_en}</b></div><span>× ${i.qty}</span></div>`).join('')+
+  `<button class=wbtn style="margin-top:16px" onclick="window.open(WAURL,'_blank')">${ST[L].wa}</button></div>`;
+  $('csheet').classList.add('on')})}
+async function sendOrder(){
  const ids=Object.keys(CART).filter(id=>CART[id]>0);if(!ids.length)return;
  const r=D.restaurant;let lines=[`${T[L].ordern} · ${L=='ar'?r.name_ar:r.name_en}`,tn?`${T[L].fromtbl}: ${tn}`:T[L].notbl,''];
- ids.forEach(id=>{const i=D.items.find(x=>x.id==id);if(i)lines.push(`${CART[id]} × ${nm(i)} — ${cur()} ${i.price*CART[id]}`)});
+ const items=[];
+ ids.forEach(id=>{const i=D.items.find(x=>x.id==id);if(i){lines.push(`${CART[id]} × ${nm(i)} — ${cur()} ${i.price*CART[id]}`);items.push({id,name_ar:i.name_ar,name_en:i.name_en,qty:CART[id],price:i.price})}});
  lines.push('',`${T[L].total}: ${cur()} ${cartTotal()}`);
- const nt=($('onotes')||{}).value;if(nt&&nt.trim())lines.push(`${T[L].notes.split(' (')[0]}: ${nt.trim()}`);
+ const nt=(($('onotes')||{}).value||'').trim();if(nt)lines.push(`${T[L].notes.split(' (')[0]}: ${nt}`);
  const num=(r.whatsapp||'').replace(/[^0-9]/g,'');
- open('https://wa.me/'+num+'?text='+encodeURIComponent(lines.join('\n')),'_blank');
+ WAURL='https://wa.me/'+num+'?text='+encodeURIComponent(lines.join('\n'));
+ let oid=null;
+ try{oid=await DB.addOrder({table:tn||'',items,total:cartTotal(),notes:nt,status:'new',createdAt:Date.now()})}catch(e){}
+ if(DB.mode=='firebase'&&oid){CART={};saveCart();renderBar();render();localStorage.lastOrder=oid;trackOrder(oid)}
+ else open(WAURL,'_blank');
 }
 $('q').oninput=e=>{Q=e.target.value;render()};
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';localStorage.lang=L;render()};
-fetch('menu.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;try{const o=JSON.parse(localStorage.menuOverride||'null');if(o&&o.demo)D=o.data}catch(e){}render()});
+fetch('menu.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;try{const o=JSON.parse(localStorage.menuOverride||'null');if(o&&o.demo)D=o.data}catch(e){}render();DB.watchMenu(m=>{if(m){D=m;render()}});if(localStorage.lastOrder&&DB.mode=='firebase')trackOrder(localStorage.lastOrder)});
 </script></body></html>
