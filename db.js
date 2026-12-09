@@ -27,7 +27,7 @@ if(!cfg){
  DB.signOut=async()=>{const c=await P;await c.auth.signOut()};
  DB.role=async()=>{const c=await P;const {data:{session}}=await c.auth.getSession();if(!session)return null;const {data}=await c.from('profiles').select('role').eq('user_id',session.user.id).maybeSingle();return data?data.role:null};
  DB.watchOrders=cb=>{sub('orders',async()=>{const c=await P;const {data}=await c.from('orders').select('*').order('created_at');if(data)cb(data.map(map))})};
- DB.watchOrder=(id,cb)=>{let last='';const f=async()=>{const c=await P;const {data}=await c.rpc('order_status',{p_id:id});if(!data||data===last)return;last=data;const snap=get('lastOrderData',{});cb({id,status:data,table:snap.table,total:snap.total,items:snap.items||[]})};f();setInterval(f,4000)};
+ DB.watchOrder=(id,cb)=>{let last='';const f=async()=>{const c=await P;const {data}=await c.rpc('order_status',{p_id:id});if(!data||data===last)return;last=data;const snap=get('lastOrderData',{});cb({id,status:data,table:snap.table,total:snap.total,items:snap.items||[]})};f();const iv=setInterval(()=>{f()},4000);return()=>clearInterval(iv)};
  DB.addOrder=async o=>{const c=await P;const {data,error}=await c.rpc('place_order',{p_table:o.table||'',p_items:o.items.map(i=>({id:i.id,qty:i.qty})),p_notes:o.notes||''});if(error)throw error;localStorage.setItem(K+'lastOrderData',JSON.stringify({table:o.table,total:o.total,items:o.items}));return data};
  DB.setStatus=async(id,s)=>{const c=await P;const {error}=await c.from('orders').update({status:s}).eq('id',id);if(error)throw error};
  DB.watchMenu=cb=>{sub('config',async()=>{const c=await P;const {data}=await c.from('config').select('data').eq('key','menu').maybeSingle();cb(data?data.data:null)})};

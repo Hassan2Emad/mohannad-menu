@@ -107,8 +107,8 @@ function chTmp(id,d){TMP[id]=Math.max(1,(TMP[id]||1)+d);$('tmpq').textContent=TM
 function addSheet(id){addTo(id,TMP[id]||1);TMP[id]=1;closeS()}
 function closeS(){$('sheet').classList.remove('on')}
 $('sheet').onclick=e=>{if(e.target.id=='sheet')closeS()};
-function openCart(){renderCart();$('csheet').classList.add('on')}
-function closeC(){$('csheet').classList.remove('on')}
+function openCart(){SHEET='cart';renderCart();$('csheet').classList.add('on')}
+function closeC(){SHEET='';$('csheet').classList.remove('on')}
 $('csheet').onclick=e=>{if(e.target.id=='csheet')closeC()};
 function renderCart(){
  const ids=Object.keys(CART).filter(id=>CART[id]>0);
@@ -124,11 +124,17 @@ function renderCart(){
  $('csh').innerHTML=h;
 }
 const ST={ar:{new:'✅ تم استلام طلبك',preparing:'👨‍🍳 طلبك قيد التحضير',ready:'🍽 طلبك جاهز',done:'تم التسليم، بالهنا والشفا',close:'إغلاق',ord:'رقم الطلب'},en:{new:'✅ Order received',preparing:'👨‍🍳 Being prepared',ready:'🍽 Ready',done:'Delivered, enjoy!',close:'Close',ord:'Order'}};
-function trackOrder(oid,silent){let first=true;
- DB.watchOrder(oid,o=>{if(!o||oid!=localStorage.lastOrder)return;const sk=silent&&first;first=false;if(sk)return;if(o.status=='done'&&!$('csheet').classList.contains('on'))return;
-  $('csh').innerHTML=`<button class=close onclick="closeC()">✕</button><div class=in><h3>${ST[L][o.status]||ST[L].new}</h3><div class=stp>${['new','preparing','ready','done'].map((k,n)=>`<i class="${n<=['new','preparing','ready','done'].indexOf(o.status)?'on':''}"></i>`).join('')}</div><div class=tblrow>🍽 ${T[L].fromtbl} ${o.table||'-'} · ${cur()} ${o.total}</div>`+
-  o.items.map(i=>`<div class=crow><div class=ci><b>${L=='ar'?i.name_ar:i.name_en}</b></div><span>× ${i.qty}</span></div>`).join('')+`</div>`;
-  $('csheet').classList.add('on')})}
+let MY=[];try{MY=JSON.parse(localStorage.myOrders||'[]').filter(o=>o.status!='done'&&Date.now()-o.t<6*3600e3)}catch(e){MY=[]}
+let SHEET='';const STEPS=['new','preparing','ready','done'];
+function saveMY(){localStorage.myOrders=JSON.stringify(MY.slice(0,6))}
+function renderChip(){let c=$('ochip');if(!c){c=document.createElement('button');c.id='ochip';c.style.cssText='position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:45;border:1px solid color-mix(in srgb,var(--teal) 60%,transparent);background:#0e1014ee;color:var(--teal);font:inherit;font-size:13px;font-weight:700;padding:8px 16px;border-radius:20px;cursor:pointer;display:none';c.onclick=()=>{SHEET='track';renderTrack();$('csheet').classList.add('on')};document.body.appendChild(c)}
+ const a=MY.filter(o=>o.status!='done');c.style.display=a.length?'block':'none';if(a.length)c.textContent=(L=='ar'?'🧾 طلباتي · ':'🧾 My orders · ')+a.length+' · '+(ST[L][a[0].status]||'')}
+function renderTrack(){const ar=L=='ar';$('csh').innerHTML=`<button class=close onclick="closeC()">✕</button><div class=in><h3>${ar?'طلباتي':'My orders'}</h3>`+MY.map((o,n)=>`<div style="margin-top:16px;padding-top:14px;${n?'border-top:1px solid #ffffff1f':''}"><b style="font-size:16px">${ST[L][o.status]||ST[L].new}</b><div class=stp>${STEPS.map((k,i)=>`<i class="${i<=STEPS.indexOf(o.status)?'on':''}"></i>`).join('')}</div><div class=tblrow>🍽 ${T[L].fromtbl} ${o.table||'-'} · ${cur()} ${o.total}</div>`+o.items.map(i=>`<div class=crow><div class=ci><b>${ar?i.name_ar:i.name_en}</b></div><span>× ${i.qty}</span></div>`).join('')+`</div>`).join('')+`</div>`}
+function watchMine(o){const stop=DB.watchOrder(o.id,r=>{const m=MY.find(x=>x.id==o.id);if(!m||!r||r.status==m.status)return;m.status=r.status;if(r.status=='done'&&stop)stop();saveMY();renderChip();
+  if(SHEET=='track'&&$('csheet').classList.contains('on'))renderTrack();
+  else if(!$('csheet').classList.contains('on')){SHEET='track';renderTrack();$('csheet').classList.add('on')}
+  else toast(ST[L][r.status])})}
+MY.forEach(watchMine);renderChip();
 async function sendOrder(){
  const ids=Object.keys(CART).filter(id=>CART[id]>0);if(!ids.length)return;
  const r=D.restaurant;let lines=[`${T[L].ordern} · ${L=='ar'?r.name_ar:r.name_en}`,tn?`${T[L].fromtbl}: ${tn}`:T[L].notbl,''];
@@ -136,12 +142,12 @@ async function sendOrder(){
  ids.forEach(id=>{const i=D.items.find(x=>x.id==id);if(i){lines.push(`${CART[id]} × ${nm(i)} — ${cur()} ${i.price*CART[id]}`);items.push({id,name_ar:i.name_ar,name_en:i.name_en,qty:CART[id],price:i.price})}});
  lines.push('',`${T[L].total}: ${cur()} ${cartTotal()}`);
  const nt=(($('onotes')||{}).value||'').trim();if(nt)lines.push(`${T[L].notes.split(' (')[0]}: ${nt}`);
- let oid=null;
+ let oid=null;const cartTotal0=cartTotal();
  try{oid=await DB.addOrder({table:tn||'',items,total:cartTotal(),notes:nt,status:'new',createdAt:Date.now()})}catch(e){}
- if(oid){CART={};saveCart();renderBar();render();localStorage.lastOrder=oid;trackOrder(oid)}
+ if(oid){CART={};saveCart();renderBar();render();const mo={id:oid,status:'new',table:tn||'',total:cartTotal0,items,t:Date.now()};MY.unshift(mo);saveMY();watchMine(mo);renderChip();SHEET='track';renderTrack();$('csheet').classList.add('on')}
  else toast(T[L].fail);
 }
 $('q').oninput=e=>{Q=e.target.value;render()};
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';localStorage.lang=L;render()};
-fetch('menu.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;try{const o=JSON.parse(localStorage.menuOverride||'null');if(o&&o.demo)D=o.data}catch(e){}render();DB.watchMenu(m=>{if(m){D=m;render()}});if(localStorage.lastOrder&&DB.mode=='live')trackOrder(localStorage.lastOrder,true)});
+fetch('menu.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;try{const o=JSON.parse(localStorage.menuOverride||'null');if(o&&o.demo)D=o.data}catch(e){}render();DB.watchMenu(m=>{if(m){D=m;render()}})});
 </script></body></html>
