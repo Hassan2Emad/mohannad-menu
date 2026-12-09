@@ -1,0 +1,1 @@
+-- See project docs: tables orders/config/profiles, functions place_order/order_status/my_role, RLS policies (applied to project mohannad-menu).

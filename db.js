@@ -11,6 +11,7 @@ if(bc)bc.onmessage=fire;
 addEventListener('storage',e=>{if(e.key&&e.key.indexOf(K)==0)fire()});
 const put=(k,v)=>{localStorage.setItem(K+k,JSON.stringify(v));if(bc)bc.postMessage(k);fire()};
 if(!cfg){
+ DB.signIn=async()=>{};DB.signOut=async()=>{};DB.role=async()=>'owner';
  DB.watchOrders=cb=>{const f=()=>cb(get('orders',[]));ls.push(f);f()};
  DB.watchOrder=(id,cb)=>{const f=()=>cb(get('orders',[]).find(o=>o.id==id)||null);ls.push(f);f()};
  DB.addOrder=async o=>{const l=get('orders',[]);o.id='L'+Date.now();l.push(o);put('orders',l);return o.id};
@@ -19,12 +20,15 @@ if(!cfg){
  DB.watchMenu=()=>{};
  DB.saveMenu=async()=>{};
 }else{
- const P=import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(m=>m.createClient(cfg.url,cfg.key));
+ const P=import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(m=>m.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'mm-auth'}}));
  const map=r=>({id:r.id,table:r.table_no,items:r.items,total:Number(r.total),notes:r.notes,status:r.status,createdAt:Number(r.created_at)});
- const sub=async(tbl,load)=>{const c=await P;load();c.channel('c'+Math.random()).on('postgres_changes',{event:'*',schema:'public',table:tbl},load).subscribe();setInterval(load,20000)};
+ const sub=async(tbl,load,poll)=>{const c=await P;load();c.channel('c'+Math.random()).on('postgres_changes',{event:'*',schema:'public',table:tbl},load).subscribe();setInterval(load,poll||20000)};
+ DB.signIn=async(email,pw)=>{const c=await P;const {error}=await c.auth.signInWithPassword({email,password:pw});if(error)throw error};
+ DB.signOut=async()=>{const c=await P;await c.auth.signOut()};
+ DB.role=async()=>{const c=await P;const {data:{session}}=await c.auth.getSession();if(!session)return null;const {data}=await c.from('profiles').select('role').eq('user_id',session.user.id).maybeSingle();return data?data.role:null};
  DB.watchOrders=cb=>{sub('orders',async()=>{const c=await P;const {data}=await c.from('orders').select('*').order('created_at');if(data)cb(data.map(map))})};
- DB.watchOrder=(id,cb)=>{sub('orders',async()=>{const c=await P;const {data}=await c.from('orders').select('*').eq('id',id).maybeSingle();cb(data?map(data):null)})};
- DB.addOrder=async o=>{const c=await P;const {data,error}=await c.from('orders').insert({table_no:o.table,items:o.items,total:o.total,notes:o.notes,status:'new',created_at:o.createdAt}).select('id').single();if(error)throw error;return data.id};
+ DB.watchOrder=(id,cb)=>{let last='';const f=async()=>{const c=await P;const {data}=await c.rpc('order_status',{p_id:id});if(!data)return;const snap=get('lastOrderData',{});cb({id,status:data,table:snap.table,total:snap.total,items:snap.items||[]})};f();setInterval(f,4000)};
+ DB.addOrder=async o=>{const c=await P;const {data,error}=await c.rpc('place_order',{p_table:o.table||'',p_items:o.items.map(i=>({id:i.id,qty:i.qty})),p_notes:o.notes||''});if(error)throw error;localStorage.setItem(K+'lastOrderData',JSON.stringify({table:o.table,total:o.total,items:o.items}));return data};
  DB.setStatus=async(id,s)=>{const c=await P;const {error}=await c.from('orders').update({status:s}).eq('id',id);if(error)throw error};
  DB.watchMenu=cb=>{sub('config',async()=>{const c=await P;const {data}=await c.from('config').select('data').eq('key','menu').maybeSingle();cb(data?data.data:null)})};
  DB.uploadImage=async(blob,key)=>{const c=await P;const path='items/'+key+'-'+Date.now()+'.jpg';const {error}=await c.storage.from('menu-images').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(error)throw error;return cfg.url+'/storage/v1/object/public/menu-images/'+path};

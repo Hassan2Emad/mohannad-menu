@@ -1,14 +1,14 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة التحكم</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{background:#0a0b0f url(bg.png) center top/cover fixed;color:#f4efe8;font-family:"Noto Kufi Arabic","Segoe UI",sans-serif;max-width:620px;margin:auto;padding:22px 18px 120px}
 .glass{background:linear-gradient(180deg,#ffffff14,#ffffff08);border:1px solid #ffffff1f;border-radius:22px;backdrop-filter:blur(14px)}
 h1{font-size:22px}.sub{color:#9aa6b2;font-size:12px;margin:3px 0 18px}.hd{display:flex;justify-content:space-between;align-items:center}
 .login{margin-top:120px;padding:28px;text-align:center}.login input{width:100%;margin:16px 0;padding:14px;border-radius:14px;border:1px solid #ffffff2a;background:#ffffff0d;color:#fff;font:inherit;text-align:center}
-.btn{display:block;width:100%;padding:14px;border:0;border-radius:16px;background:linear-gradient(135deg,#e9c27a,#c18a3f);color:#2a1a08;font:inherit;font-weight:800;font-size:15px;cursor:pointer}.btn.g{background:#ffffff14;color:#f4efe8;border:1px solid #ffffff26}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--gold),#c18a3f);color:#2a1a08;font:inherit;font-weight:800;font-size:15px;cursor:pointer}.btn.g{background:#ffffff14;color:#f4efe8;border:1px solid #ffffff26}
 .kpi{display:flex;gap:12px;margin-bottom:14px}.kpi div{flex:1;padding:16px;border-radius:20px}.kpi b{font-size:28px;display:block;font-family:sans-serif}.kpi span{font-size:12px;color:#9aa6b2}
 .row{padding:12px;display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}.row .n{flex:1;min-width:130px}.row b{font-size:15px;display:block}.row small{color:#8f9aa6;font-size:12px}
-.row input[type=number]{width:74px;padding:9px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff0d;color:#e9c27a;font:inherit;font-weight:800;text-align:center}
-.sw{width:48px;height:27px;border-radius:14px;background:#3bd1b0;position:relative;cursor:pointer;flex:none}.sw:after{content:"";position:absolute;inset-inline-start:4px;top:4px;width:19px;height:19px;border-radius:50%;background:#04211b;transition:.2s}.sw.off{background:#ffffff26}.sw.off:after{inset-inline-start:25px;background:#8b95a1}
+.row input[type=number]{width:74px;padding:9px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff0d;color:var(--gold);font:inherit;font-weight:800;text-align:center}
+.sw{width:48px;height:27px;border-radius:14px;background:var(--teal);position:relative;cursor:pointer;flex:none}.sw:after{content:"";position:absolute;inset-inline-start:4px;top:4px;width:19px;height:19px;border-radius:50%;background:#04211b;transition:.2s}.sw.off{background:#ffffff26}.sw.off:after{inset-inline-start:25px;background:#8b95a1}
 .del{background:none;border:0;color:#ff9a9a;font-size:18px;cursor:pointer}
 .bar{position:fixed;bottom:0;left:0;right:0;padding:14px 18px;background:#0a0b0fee;display:flex;gap:10px;max-width:620px;margin:auto}
 .add{padding:16px;margin-bottom:14px}.add input,.add select{width:100%;padding:11px;margin:5px 0;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff0d;color:#fff;font:inherit}.add option{background:#111}
@@ -16,23 +16,19 @@ h1{font-size:22px}.sub{color:#9aa6b2;font-size:12px;margin:3px 0 18px}.hd{displa
 .thm{position:relative;width:54px;height:54px;border-radius:14px;overflow:hidden;flex:none;background:#ffffff10;cursor:pointer;display:block}.thm img{width:100%;height:100%;object-fit:cover;display:block}.thm i{position:absolute;bottom:2px;inset-inline-end:2px;font-style:normal;font-size:12px;background:#000a;border-radius:8px;padding:1px 4px}.pick{display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px;border-radius:12px;border:1px dashed #ffffff44;color:#cfd6dd;font-size:14px;cursor:pointer}.pick img{width:54px;height:54px;object-fit:cover;border-radius:10px}
 </style></head><body>
 <div id=app></div>
-<script src="config.js"></script><script src="db.js"></script>
+<script src="config.js"></script><script src="db.js"></script><script src="auth.js"></script>
 <script>
-// DEMO password: mohannad123  (client-side only. Real login = /admin with Netlify Identity)
 let OR=[];function stat(td){return `<div class=glass><b>${td.length}</b><span>طلبات اليوم</span></div><div class=glass><b>₪ ${td.reduce((a,x)=>a+x.total,0)}</b><span>مبيعات اليوم</span></div>`}
-let D,authed=sessionStorage.auth=='1';
-async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+let D,authed=true;
 const $=(h)=>document.getElementById('app').innerHTML=h;
 async function load(){const r=await fetch('menu.json?'+Date.now());D=await r.json();let fm=null;if(DB.mode=='live')fm=await new Promise(res=>{let d=0;DB.watchMenu(m=>{if(!d){d=1;res(m)}})});if(fm)D=fm;try{const o=JSON.parse(localStorage.menuOverride||'null');if(DB.mode!='live'&&o&&o.demo)D=o.data}catch(e){}DB.watchOrders(l=>{OR=l;const t=new Date().setHours(0,0,0,0),td=l.filter(x=>x.createdAt>=t);if(authed){const e=document.getElementById('st');if(e)e.innerHTML=stat(td)}});view()}
-function login(){$(`<div class="login glass"><div style="font-size:40px">🔒</div><h1>لوحة التحكم</h1><div class=sub>مطعم مهند</div><input id=pw type=password placeholder="كلمة السر"><button class=btn onclick=go()>دخول</button><p class=note id=er></p></div>`)}
-async function go(){const h=await sha(document.getElementById('pw').value);if(h==await sha('mohannad123')){sessionStorage.auth='1';authed=true;load()}else document.getElementById('er').textContent='كلمة السر غلط'}
-function view(){if(!authed)return login();
+function view(){
  const av=D.items.filter(i=>i.available).length;
- let h=`<div class=hd><div><h1>أهلاً مهند</h1><div class=sub>لوحة التحكم · ${D.restaurant.name_ar}</div></div><button class="btn g" style="width:auto;padding:10px 18px" onclick="sessionStorage.clear();location.reload()">خروج</button></div>
+ let h=`<div class=hd><div><h1>أهلاً مهند</h1><div class=sub>لوحة التحكم · ${BRAND.restaurant.name_ar}</div></div><button class="btn g" style="width:auto;padding:10px 18px" onclick="DB.signOut().then(()=>location.reload())">خروج</button></div>
  <a class="btn" href="kitchen.html" style="text-decoration:none;text-align:center;margin-bottom:12px">🍳 فتح شاشة المطبخ</a><div class=kpi id=st>${stat(OR.filter(x=>x.createdAt>=new Date().setHours(0,0,0,0)))}</div><div class=kpi><div class=glass><b>${D.items.length}</b><span>إجمالي الأصناف</span></div><div class=glass><b>${av}</b><span>متوفر الآن</span></div></div>
  <div class="add glass"><b style="font-size:14px">＋ إضافة صنف</b><input id=na placeholder="الاسم بالعربي"><input id=ne placeholder="Name in English"><input id=np type=number placeholder="السعر"><select id=nc>${D.categories.map(c=>`<option value=${c.id}>${c.ar}</option>`).join('')}</select><label class=pick><img id=npv style="display:none"><span id=npt>📷 إضافة صورة (من المعرض أو الكاميرا)</span><input type=file accept="image/*" hidden onchange="pickNew(this)"></label><button class=btn onclick=add() style="margin-top:8px">إضافة</button></div>`;
  D.categories.forEach(c=>{h+=`<h2>${c.ar}</h2>`;D.items.filter(i=>i.category==c.id).forEach(i=>{h+=`<div class="row glass"><label class=thm title="تغيير الصورة"><img src="${i.img_url||'img/'+i.id+'.jpg'}" onerror="this.style.visibility='hidden'"><i>📷</i><input type=file accept="image/*" hidden onchange="ph('${i.id}',this)"></label><div class=n><b>${i.name_ar}</b><small>${i.name_en}</small></div><input type=number value=${i.price} onchange="pr('${i.id}',this.value)"><div class="sw ${i.available?'':'off'}" onclick="tg('${i.id}')"></div><button class=del onclick="rm('${i.id}')">🗑</button></div>`})});
- h+=`<p class=note>هاد الوضع التجريبي بيحفظ التعديلات على هالجهاز بس عشان تجرب. للنشر الفعلي لكل الزبائن: اضغط "تحميل menu.json" واستبدل الملف على Netlify، أو استخدم /admin (محرر Decap) اللي بيعدل مباشرة.</p>
+ h+=`<p class=note>التعديلات بتنحفظ مباشرة وبتظهر لكل الزبائن فوراً. (الدخول للمالك فقط)</p>
  <div class=bar><button class="btn g" onclick=reset()>تفريغ التعديلات</button><button class=btn onclick=dl()>تحميل menu.json</button></div>`;$(h)}
 function shrink(file){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error('img')),'image/jpeg',.82)};im.onerror=()=>rej(new Error('img'));im.src=URL.createObjectURL(file)})}
 let NEWIMG=null;
@@ -45,5 +41,5 @@ function rm(id){if(confirm('حذف الصنف؟')){D.items=D.items.filter(i=>i.i
 async function add(){const a=document.getElementById('na').value,e=document.getElementById('ne').value,p=+document.getElementById('np').value,c=document.getElementById('nc').value;if(!a||!p)return alert('اكتب الاسم والسعر');const id='x'+Date.now();let u='';if(NEWIMG){try{u=await DB.uploadImage(NEWIMG,id)}catch(er){return alert('فشل رفع الصورة، جرب مرة ثانية')}}NEWIMG=null;D.items.push({id,category:c,name_ar:a,name_en:e||a,desc_ar:'',desc_en:'',price:p,tone:'#b3592d',available:true,chef:false,img_url:u});save()}
 function reset(){localStorage.removeItem('menuOverride');load()}
 function dl(){const b=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='menu.json';a.click()}
-load();
+Auth.guard(['owner'],load,'لوحة التحكم');
 </script></body></html>
